@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f4ef"><title>聚餐餐厅投票</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#28251f;--muted:#827c72;--paper:#f7f4ef;--card:#fffdf9;--accent:#b85d3d;--line:#ece5dc;--green:#557b61}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:auto;padding:22px 16px 48px}.hero{background:#292d27;color:#fff;border-radius:24px;padding:26px 22px;margin-bottom:18px;position:relative;overflow:hidden}
+.eyebrow{font-size:12px;letter-spacing:2px;color:#d7b49b}.hero h1{font-size:27px;margin:9px 0 8px}.hero p{color:#e0ded8;font-size:14px;line-height:1.7;margin:0}.hero .pill{display:inline-block;margin-top:15px;background:#ffffff1c;border:1px solid #ffffff35;padding:7px 11px;border-radius:30px;font-size:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0}.label{font-size:13px;color:var(--muted);margin-bottom:9px}.name-row{display:flex;gap:9px}.name-row input{min-width:0;flex:1;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:15px;background:white}.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin:23px 2px 12px}.toolbar h2{font-size:18px;margin:0}.counter{font-size:13px;color:var(--accent);font-weight:650}
+.cards{display:grid;grid-template-columns:1fr;gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 3px 12px #392b1608}.card.selected{border:1.5px solid var(--accent);box-shadow:0 0 0 3px #b85d3d12}.top{display:flex;gap:12px;align-items:flex-start}.num{width:32px;height:32px;flex:none;border-radius:10px;background:#f1e9df;color:#8b563e;display:grid;place-items:center;font-weight:700}.title{font-weight:700;font-size:16px;line-height:1.45;flex:1}.score{white-space:nowrap;font-size:13px;color:#9a673e}.meta{font-size:13px;color:var(--muted);margin:10px 0 8px;line-height:1.6}.address,.note{font-size:13px;line-height:1.65;margin-top:6px}.note{background:#f7f1e9;border-radius:10px;padding:9px 11px;color:#6e5849}.status{display:inline-block;font-size:11px;padding:4px 8px;border-radius:20px;background:#edf2eb;color:var(--green);margin-top:9px}.status.pending{background:#f8eee5;color:#9b633f}.actions{display:flex;gap:9px;margin-top:13px}.btn{border:0;border-radius:10px;padding:10px 12px;font-size:13px;text-decoration:none;text-align:center;cursor:pointer}.detail{background:#f0ece5;color:#514b43;flex:1}.vote{background:#292d27;color:#fff;min-width:104px}.selected .vote{background:var(--accent)}.vote:disabled{opacity:.4}
+.submit{width:100%;border:0;border-radius:13px;background:var(--accent);color:white;font-size:16px;font-weight:700;padding:15px;margin-top:14px;cursor:pointer}.submit:disabled{opacity:.45}.results{margin-top:25px}.result{display:grid;grid-template-columns:minmax(0,1fr) 1.2fr 34px;gap:9px;align-items:center;margin:13px 0;font-size:13px}.bar{height:9px;background:#eee8df;border-radius:20px;overflow:hidden}.fill{height:100%;background:#b87555;border-radius:20px;width:0}.count{text-align:right;font-weight:700}.total{color:var(--muted);font-size:12px}.foot{text-align:center;color:#9a9388;font-size:11px;line-height:1.7;margin-top:25px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#28251f;color:#fff;padding:11px 16px;border-radius:30px;font-size:13px;display:none;z-index:10}
+@media(min-width:650px){.cards{grid-template-columns:1fr 1fr}.hero h1{font-size:31px}}
+</style></head><body><main class="wrap">
+<header class="hero"><div class="eyebrow">DINNER · GROUP VOTE</div><h1>🍽️ 聚餐餐厅投票</h1><p>9 家候选餐厅，选出大家最想去的一家！<br>每人至少选 1 家，最多选 3 家。</p><span class="pill">大众点评详情 · 订位备注 · 实时票数</span></header>
+<section class="panel"><div class="label">先留下你的昵称</div><div class="name-row"><input id="nickname" maxlength="20" placeholder="输入微信昵称或姓名"><button class="btn detail" id="saveName">保存</button></div><div class="hint">同一浏览器会记住你的投票身份；再次打开可修改投票。</div></section>
+<div class="toolbar"><h2>候选餐厅 <span style="color:#9a9388;font-weight:400;font-size:13px">· 9 家</span></h2><div class="counter" id="picked">已选 0/3</div></div>
+<section class="cards" id="cards"></section>
+<button class="submit" id="submit">提交我的投票</button>
+<section class="results panel"><div class="toolbar" style="margin:0 0 8px"><h2>📊 实时票数</h2><span class="total" id="voters">统计加载中…</span></div><div id="results"></div><div class="total">票数自动同步更新；每人每家餐厅计 1 票。</div></section>
+<div class="foot">投票结果仅用于本次聚餐选择。<br>大众点评为外部页面，打开方式可能受微信或手机系统限制。</div>
+</main><div class="toast" id="toast"></div>
+<script>
+const RESTAURANTS = [{"id": 1, "name": "涮福記·现切牛羊肉火锅（碧云店）", "rating": "4.0", "price": "¥132/人", "area": "金桥商圈", "type": "牛羊肉火锅", "address": "金桥镇浙桥路200号碧云玖零", "note": "周三晚有包间，两个包间可以打通成一个。", "status": "包间情况已确认", "url": "https://m.dianping.com/shopinfo/k5ptpgacdVYQSRUT?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=208&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 2, "name": "Chili's 奇利斯美式小餐馆（云璟万象天地店）", "rating": "暂无星级", "price": "未提供", "area": "金桥商圈", "type": "西餐", "address": "云璟万象天地8栋一楼（金湘路金葵路交叉路口）", "note": "支持直接线上预订。", "status": "可线上预订", "url": "https://m.dianping.com/shopinfo/k7FWIa4KoCDaVxtF?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=116&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 3, "name": "1886汽车餐厅（浦东EKA·天物店）", "rating": "4.7", "price": "¥150/人", "area": "金桥商圈", "type": "西餐", "address": "金桥路535号16幢1层108室（赤红正对面）", "note": "可安排三张相邻桌，人数安排为7+7+6；另有歌手驻唱。", "status": "三张相邻桌", "url": "https://m.dianping.com/shopinfo/H6NMgyYgeUNIk3Xi?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=116&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 4, "name": "3号仓库·创意中国菜（新嘉中心店）", "rating": "4.6", "price": "¥138/人", "area": "金桥商圈", "type": "创意菜", "address": "张杨北路1188号新嘉中心L5层23号", "note": "电话暂未打通：021-56666638。", "status": "待联系确认", "url": "https://m.dianping.com/shopinfo/G7h901Qbhk2LB2o6?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=250&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 5, "name": "Chocho 融合法餐·烘焙（金桥碧云店）", "rating": "4.7", "price": "¥120/人", "area": "碧云社区", "type": "法国菜", "address": "新金桥路27号10栋（免费停车3小时，承接团建/生日宴）", "note": "暂时有位子，经理正在确认。", "status": "等待经理确认", "url": "https://m.dianping.com/shopinfo/k44wri3T7qVhiQew?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=231&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 6, "name": "WanMo顽魔·铁板烧 Mars Era（PRISMA新嘉中心店）", "rating": "4.4", "price": "¥132/人", "area": "高行商圈", "type": "日式铁板烧", "address": "张杨北路1188号L5层L5-08", "note": "电话暂未打通：18121102679。", "status": "待联系确认", "url": "https://m.dianping.com/shopinfo/l7sVXfDP7vzyXYby?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=34041&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 7, "name": "泰澜馥·现代东南亚餐酒馆&泰式氛围（EKA天物店）", "rating": "4.7", "price": "¥120/人", "area": "金杨地区", "type": "泰国菜", "address": "金桥路535号EKA天物37栋（内部沿街大草坪，蜀宴赋隔壁）", "note": "大厅两张十人桌可以拼起来。", "status": "可拼桌（待最终确认）", "url": "https://m.dianping.com/shopinfo/l4x9I1rHkBUolqN1?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=227&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 8, "name": "粤卷粤德·顺德菜·星空茶馆（碧云店）", "rating": "4.4", "price": "¥125/人", "area": "碧云社区", "type": "顺德菜", "address": "碧云路1146号3楼（停车从黄杨路65弄进2号楼上3楼）", "note": "大厅两张十人桌可以拼起来。", "status": "可拼桌（待最终确认）", "url": "https://m.dianping.com/shopinfo/G9VY7DDfbTuOqSza?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=2808&cityid=1&isoversea=0&m_share_platform=1"}, {"id": 9, "name": "丰和日丽·江浙本帮菜（碧云店）", "rating": "4.6", "price": "¥160/人", "area": "碧云社区", "type": "江浙菜", "address": "明月路1212号", "note": "电话暂未打通：021-50551877。", "status": "待联系确认", "url": "https://m.dianping.com/shopinfo/jNvfhvqiRXZqxKMh?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=101&cityid=1&isoversea=0&m_share_platform=1"}];
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+let db=null, user=null, selected=new Set(), voteRows=[];
+const $=id=>document.getElementById(id);
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderCards(){
+ $('cards').innerHTML=RESTAURANTS.map(r=>{let on=selected.has(r.id);return `<article class="card ${on?'selected':''}"><div class="top"><div class="num">${String(r.id).padStart(2,'0')}</div><div class="title">${escapeHtml(r.name)}</div><div class="score">★ ${escapeHtml(r.rating)}</div></div><div class="meta">${escapeHtml(r.price)}　·　${escapeHtml(r.area)}　·　${escapeHtml(r.type)}</div><div class="address">📍 ${escapeHtml(r.address)}</div><div class="note">📌 ${escapeHtml(r.note)}</div><span class="status ${r.status.includes('待')||r.status.includes('等待')?'pending':''}">${escapeHtml(r.status)}</span><div class="actions"><a class="btn detail" href="${r.url}" target="_blank" rel="noopener">查看大众点评 ↗</a><button class="btn vote" data-id="${r.id}">${on?'✓ 已选择':'投它一票'}</button></div></article>`}).join('');
+ document.querySelectorAll('.vote').forEach(b=>b.addEventListener('click',()=>toggle(+b.dataset.id)));
+ $('picked').textContent=`已选 ${selected.size}/3`;
+}
+function toggle(id){if(selected.has(id))selected.delete(id);else{if(selected.size>=3){toast('最多只能选择 3 家餐厅');return}selected.add(id)}renderCards()}
+function renderResults(){
+ const counts=RESTAURANTS.map(r=>({...r,count:voteRows.filter(v=>(v.restaurant_ids||[]).includes(r.id)).length})).sort((a,b)=>b.count-a.count||a.id-b.id);
+ const max=Math.max(1,...counts.map(x=>x.count));
+ $('results').innerHTML=counts.map(r=>`<div class="result"><div>${escapeHtml(r.name)}</div><div class="bar"><div class="fill" style="width:${r.count/max*100}%"></div></div><div class="count">${r.count}</div></div>`).join('');
+ $('voters').textContent=`${voteRows.length} 人已投票`;
+}
+async function refresh(){if(!db)return;const {data,error}=await db.from('votes').select('user_id,restaurant_ids');if(!error){voteRows=data||[];renderResults()}}
+async function init(){
+ $('nickname').value=localStorage.getItem('dinner_vote_nickname')||'';
+ renderCards();
+ if(SUPABASE_URL.startsWith('YOUR_')){$('voters').textContent='等待配置投票服务';$('results').innerHTML='<p class="total">网页已生成。完成 README 中的 Supabase 配置并部署后，即可多人共享投票。</p>';return}
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ let {data}=await db.auth.getSession();user=data.session?.user||null;
+ if(!user){let a=await db.auth.signInAnonymously();if(a.error){toast('匿名登录失败：'+a.error.message);return}user=a.data.user}
+ const {data:mine}=await db.from('votes').select('nickname,restaurant_ids').eq('user_id',user.id).maybeSingle();
+ if(mine){$('nickname').value=mine.nickname||'';selected=new Set(mine.restaurant_ids||[]);renderCards()}
+ await refresh();
+ db.channel('votes-live').on('postgres_changes',{event:'*',schema:'public',table:'votes'},()=>refresh()).subscribe();
+}
+$('saveName').onclick=()=>{let n=$('nickname').value.trim();if(!n){toast('请先填写昵称');return}localStorage.setItem('dinner_vote_nickname',n);toast('昵称已保存')};
+$('submit').onclick=async()=>{let n=$('nickname').value.trim();if(!n){toast('请先填写昵称');$('nickname').focus();return}if(selected.size<1||selected.size>3){toast('请选择 1～3 家餐厅');return}if(!db||!user){toast('投票服务尚未配置');return}
+ $('submit').disabled=true;$('submit').textContent='提交中…';
+ const {error}=await db.from('votes').upsert({user_id:user.id,nickname:n,restaurant_ids:[...selected],updated_at:new Date().toISOString()});
+ $('submit').disabled=false;$('submit').textContent='提交我的投票';
+ if(error){toast('提交失败：'+error.message);return}localStorage.setItem('dinner_vote_nickname',n);toast('投票成功！你可以随时修改');await refresh()};
+init();
+</script></body></html>
